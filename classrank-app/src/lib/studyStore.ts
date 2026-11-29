@@ -74,9 +74,12 @@ export const removeSubject = (id: string) =>
   });
 
 // ── topics ──
-export function addTopic(subjectId: string, name: string) {
-  if (!name.trim()) return;
-  commit({ ...data, topics: [...data.topics, { id: uid(), subjectId, name: name.trim(), stage: 0 }] });
+export function addTopic(subjectId: string, name: string): string | undefined {
+  const trimmedName = name.trim();
+  if (!trimmedName) return undefined;
+  const id = uid();
+  commit({ ...data, topics: [...data.topics, { id, subjectId, name: trimmedName, stage: 0 }] });
+  return id;
 }
 export const removeTopic = (id: string) =>
   commit({

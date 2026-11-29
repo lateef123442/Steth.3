@@ -6,7 +6,7 @@ import { Btn, Card, Muted, s } from "../components/study/ui";
 import { colors, spacing } from "../theme/tokens";
 import { supabase } from "../lib/supabase";
 import { generateQuestionsFromPdf } from "../lib/studyAi";
-import { addQuestions, addSubject, addTopic, getStudyData } from "../lib/studyStore";
+import { addQuestions, addSubject, addTopic, getStudyData, loadStudy } from "../lib/studyStore";
 import { uid } from "../lib/studyTypes";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -41,13 +41,15 @@ export default function PDFPracticeScreen({ navigation }: any) {
       if (uploadError) throw uploadError;
       setFileName(name);
       const made = await generateQuestionsFromPdf(uploadedPath, count);
+      // Wait for the local-first study store restore to finish before creating a topic.
+      // Otherwise an in-flight AsyncStorage restore can replace the new topic.
+      await loadStudy();
       let subjectId = getStudyData().subjects.find((x) => x.name === "PDF Practice")?.id;
       if (!subjectId) subjectId = addSubject("PDF Practice");
       const topicName = name.replace(/\.pdf$/i, "").slice(0, 80) || "Uploaded PDF";
       let topicId = getStudyData().topics.find((x) => x.subjectId === subjectId && x.name === topicName)?.id;
       if (!topicId) {
-        addTopic(subjectId, topicName);
-        topicId = getStudyData().topics.find((x) => x.subjectId === subjectId && x.name === topicName)?.id;
+        topicId = addTopic(subjectId, topicName) || undefined;
       }
       if (!topicId) throw new Error("Questions were generated, but the practice topic could not be saved. Please retry.");
       addQuestions(made.map((q) => ({ ...q, subjectId: subjectId!, topicId, source: "ai" as const })));
