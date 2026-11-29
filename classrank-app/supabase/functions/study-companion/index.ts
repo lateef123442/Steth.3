@@ -152,7 +152,14 @@ async function reserveStudyAiQuota(sb: any): Promise<void> {
 }
 
 Deno.serve(async (req) => {
-  const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info" };
+  // Browser clients must be allowed to complete the OPTIONS preflight before POSTing the PDF request.
+  // Keep these headers aligned with the headers sent by supabase-js.
+  const cors = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-retry-count, traceparent, tracestate, baggage",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+    "Access-Control-Max-Age": "86400",
+  };
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const authorization = req.headers.get("Authorization");
