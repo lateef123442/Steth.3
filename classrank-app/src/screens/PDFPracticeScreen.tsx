@@ -6,7 +6,7 @@ import { Btn, Card, Muted, s } from "../components/study/ui";
 import { colors, spacing } from "../theme/tokens";
 import { supabase } from "../lib/supabase";
 import { generateQuestionsFromPdf } from "../lib/studyAi";
-import { addQuestions, addSubject, addTopic, getStudyData } from "../lib/studyStore";
+import { addQuestions, addSubject, addTopic, getStudyData, loadStudy, setStudyUser } from "../lib/studyStore";
 import { uid } from "../lib/studyTypes";
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
@@ -29,6 +29,9 @@ export default function PDFPracticeScreen({ navigation }: any) {
       if (file.size != null && (file.size <= 0 || file.size > MAX_PDF_BYTES)) throw new Error("The PDF must be smaller than 10 MB.");
       const { data: auth, error: authError } = await supabase.auth.getUser();
       if (authError || !auth.user) throw new Error("Please sign in again and retry.");
+      // Ensure the signed-in student's local study data has finished loading before creating a topic.
+      setStudyUser(auth.user.id);
+      await loadStudy();
       const safeName = name.replace(/[^A-Za-z0-9._-]/g, "_").slice(-120);
       uploadedPath = `${auth.user.id}/${uid()}-${safeName}`;
       const fileResponse = await fetch(file.uri);
@@ -44,11 +47,8 @@ export default function PDFPracticeScreen({ navigation }: any) {
       let subjectId = getStudyData().subjects.find((x) => x.name === "PDF Practice")?.id;
       if (!subjectId) subjectId = addSubject("PDF Practice");
       const topicName = name.replace(/\.pdf$/i, "").slice(0, 80) || "Uploaded PDF";
-      let topicId = getStudyData().topics.find((x) => x.subjectId === subjectId && x.name === topicName)?.id;
-      if (!topicId) {
-        addTopic(subjectId, topicName);
-        topicId = getStudyData().topics.find((x) => x.subjectId === subjectId && x.name === topicName)?.id;
-      }
+      const existingTopicId = getStudyData().topics.find((x) => x.subjectId === subjectId && x.name === topicName)?.id;
+      const topicId = existingTopicId || addTopic(subjectId, topicName);
       if (!topicId) throw new Error("Questions were generated, but the practice topic could not be saved. Please retry.");
       addQuestions(made.map((q) => ({ ...q, subjectId: subjectId!, topicId, source: "ai" as const })));
       Alert.alert("Your CBT is ready", `${made.length} questions were generated from ${name}.`, [{ text: "Start practice", onPress: () => navigation.navigate("PracticeSession", { mode: "topic", subjectId, topicId }) }]);
