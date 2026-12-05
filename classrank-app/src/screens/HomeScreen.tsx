@@ -13,9 +13,9 @@ import StreakFlame from "../components/animated/StreakFlame";
 import PressableScale from "../components/animated/PressableScale";
 import { fetchRecentAnnouncements, Announcement } from "../lib/courseApi";
 import { fetchUnansweredGroupQuestionCount } from "../lib/groupQuestions";
-import { fetchMyUnreadGroupMessageCount } from "../lib/groupApi";
 import { fetchMyGroupWelcomeNotifications, markGroupWelcomeNotificationRead, subscribeGroupWelcomeNotifications } from "../lib/groupWelcome";
 import type { GroupWelcomeNotification } from "../lib/groupWelcome";
+import useGroupUnreadCounts from "../hooks/useGroupUnreadCounts";
 import { useStudy, recommend, todaySessions, subjectName, focusMinutes, weakestTopic, fmtTime12 } from "../lib/studyStore";
 import ArenaBackground from "../components/ArenaBackground";
 import StartHereCard from "../components/StartHereCard";
@@ -40,7 +40,8 @@ export default function HomeScreen({ navigation }: Props) {
   // Teacher announcements from my courses. Silent on failure (offline, or the course tables aren't deployed yet).
   const [news, setNews] = useState<Announcement[]>([]);
   const [groupQuestionCount, setGroupQuestionCount] = useState(0);
-  const [unreadGroupMessageCount, setUnreadGroupMessageCount] = useState(0);
+  const groupUnreadCounts = useGroupUnreadCounts();
+  const unreadGroupMessageCount = Object.values(groupUnreadCounts).reduce((total, count) => total + count, 0);
   const [groupWelcomes, setGroupWelcomes] = useState<GroupWelcomeNotification[]>([]);
   const refreshGroupWelcomes = useCallback(async () => {
     try { setGroupWelcomes(await fetchMyGroupWelcomeNotifications()); }
@@ -59,7 +60,6 @@ export default function HomeScreen({ navigation }: Props) {
   };
   useEffect(() => { if (isFocused) {
     fetchUnansweredGroupQuestionCount().then((n) => setGroupQuestionCount(Number(n) || 0)).catch(() => setGroupQuestionCount(0));
-    fetchMyUnreadGroupMessageCount().then(setUnreadGroupMessageCount).catch(() => {});
   } }, [isFocused]);
   useEffect(() => {
     const load = () => fetchRecentAnnouncements().then(setNews).catch(() => setNews([]));
