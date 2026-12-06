@@ -193,7 +193,7 @@ export default function JambAuthScreen() {
               accessibilityRole="button"
               accessibilityState={{ disabled: !canContinue }}
             >
-              <LinearGradient colors={["#0D9488", "#087C76"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFillObject} />
+              <LinearGradient colors={["#0D9488", "#087C76"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
               <Text style={styles.primaryButtonText}>Explore JAMB Prep</Text>
               <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
             </PressableScale>

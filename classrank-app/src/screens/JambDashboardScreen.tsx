@@ -32,7 +32,7 @@ function SimulatorCard({ jamb, onPress }: { jamb?: boolean; onPress: () => void 
     <PressableScale onPress={onPress} haptic="selection" style={[styles.simulatorCard, jamb ? styles.jambSimulator : styles.generalSimulator]}>
       <LinearGradient
         colors={jamb ? (["#E8F7EF", "#DCEFE8", "#E8F0F8"] as const) : (["#FFF8EE", "#FBEBD8", "#F8F0EA"] as const)}
-        start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject}
+        start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill}
       />
       <View style={[styles.simulatorIcon, jamb ? styles.jambSimulatorIcon : styles.generalSimulatorIcon]}>
         <Ionicons name={jamb ? "school-outline" : "desktop-outline"} size={29} color={jamb ? "#087B4C" : "#C96A1B"} />
@@ -40,7 +40,7 @@ function SimulatorCard({ jamb, onPress }: { jamb?: boolean; onPress: () => void 
       <View style={styles.simulatorCopy}>
         <View style={styles.simulatorEyebrowRow}>
           <Text style={[styles.simulatorEyebrow, jamb && styles.simulatorEyebrowGreen]}>{jamb ? "UTME PREPARATION" : "PRACTICE SPACE"}</Text>
-          <Ionicons name="arrow-up-right" size={15} color={jamb ? "#087B4C" : "#A45A23"} />
+          <Ionicons name="arrow-up-right-box" size={15} color={jamb ? "#087B4C" : "#A45A23"} />
         </View>
         <Text style={[styles.simulatorTitle, jamb && styles.jambSimulatorTitle]}>{jamb ? "JAMB CBT Simulator" : "CBT Simulator"}</Text>
         <Text style={styles.simulatorDescription}>{jamb ? "Build exam confidence with UTME-style practice." : "Set up a focused computer-based practice session."}</Text>
@@ -53,7 +53,7 @@ function SimulatorCard({ jamb, onPress }: { jamb?: boolean; onPress: () => void 
 function QuickLink({ title, detail, icon, background, accent, onPress }: { title: string; detail: string; icon: keyof typeof Ionicons.glyphMap; background: string; accent: string; onPress: () => void }) {
   return (
     <PressableScale onPress={onPress} haptic="selection" style={[styles.quickLink, { backgroundColor: background }]}>
-      <View style={styles.quickLinkTop}><View style={[styles.quickLinkIcon, { backgroundColor: accent }]}><Ionicons name={icon} size={22} color="#FFFFFF" /></View><Ionicons name="arrow-up-right" size={17} color={colors.textFaint} /></View>
+      <View style={styles.quickLinkTop}><View style={[styles.quickLinkIcon, { backgroundColor: accent }]}><Ionicons name={icon} size={22} color="#FFFFFF" /></View><Ionicons name="arrow-up-right-box" size={17} color={colors.textFaint} /></View>
       <View><Text style={styles.quickLinkTitle}>{title}</Text><Text style={styles.quickLinkDetail}>{detail}</Text></View>
     </PressableScale>
   );
@@ -61,7 +61,7 @@ function QuickLink({ title, detail, icon, background, accent, onPress }: { title
 function EventCard({ item, onPress }: { item: (typeof EVENTS)[number]; onPress: () => void }) {
   return (
     <PressableScale onPress={onPress} haptic="light" style={styles.eventCard}>
-      <View style={styles.eventTopRow}><View style={styles.eventDate}><Ionicons name="calendar" size={14} color="#B85D12" /><Text style={styles.eventDateText}>{item.day} {item.month}</Text></View><Ionicons name="arrow-up-right" size={17} color={colors.textFaint} /></View>
+      <View style={styles.eventTopRow}><View style={styles.eventDate}><Ionicons name="calendar" size={14} color="#B85D12" /><Text style={styles.eventDateText}>{item.day} {item.month}</Text></View><Ionicons name="arrow-up-right-box" size={17} color={colors.textFaint} /></View>
       <Text style={styles.eventTitle}>{item.title}</Text><Text style={styles.eventDetail}>{item.detail}</Text>
     </PressableScale>
   );
