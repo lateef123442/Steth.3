@@ -9,6 +9,8 @@ import { colors } from "../theme/colors";
 import { useApp } from "../context/AppContext";
 
 import AuthScreen from "../screens/AuthScreen";
+import JambAuthScreen from "../screens/JambAuthScreen";
+import JambDashboardScreen from "../screens/JambDashboardScreen";
 import SetNewPasswordScreen from "../screens/SetNewPasswordScreen";
 import OnboardingCarousel, { ONBOARDING_SEEN_KEY } from "../screens/OnboardingCarousel";
 import HomeScreen from "../screens/HomeScreen";
@@ -65,6 +67,8 @@ import AdminUsersScreen from "../screens/admin/AdminUsersScreen";
 
 export type RootStackParamList = {
   Auth: undefined;
+  JambAuth: undefined;
+  JambDashboard: undefined;
   Main: undefined;
   Planner: undefined;
   Cards: undefined;
@@ -335,7 +339,11 @@ export default function RootNavigator() {
       })}
     >
       {!isAuthenticated ? (
-        <Stack.Screen name="Auth" component={AuthScreen} options={{ animation: "fade" }} />
+        <>
+          <Stack.Screen name="Auth" component={AuthScreen} options={{ animation: "fade" }} />
+          <Stack.Screen name="JambAuth" component={JambAuthScreen} options={{ animation: "slide_from_right" }} />
+          <Stack.Screen name="JambDashboard" component={JambDashboardScreen} options={{ animation: "slide_from_right" }} />
+        </>
       ) : profile.role === "admin" ? (
         <>
           <Stack.Screen name="Admin" component={AdminTabs} />

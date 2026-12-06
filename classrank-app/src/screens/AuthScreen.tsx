@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigation, type NavigationProp } from "@react-navigation/native";
 import { View, Text, TextInput, StyleSheet, ScrollView, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, radii, spacing, type, shadow } from "../theme/tokens";
@@ -13,6 +14,7 @@ type Mode = "signup" | "teacher" | "login" | "forgot";
 const UNIVERSITY_OPTIONS = NIGERIAN_UNIVERSITIES.map((u) => ({ value: u, label: u }));
 
 export default function AuthScreen() {
+  const navigation = useNavigation<NavigationProp<{ JambAuth: undefined }>>();
   const { departments, years, signUp, signUpTeacher, signIn, resetPassword, authError, authLoading, clearAuthError } =
     useApp();
   const [mode, setMode] = useState<Mode>("signup");
@@ -79,6 +81,21 @@ export default function AuthScreen() {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.title}>Steth</Text>
         <Text style={styles.subtitle}>{mode === "forgot" ? "Enter your account email and we’ll send you a secure password reset link." : "Every department. One leaderboard."}</Text>
+        <PressableScale
+          style={styles.jambEntry}
+          onPress={() => navigation.navigate("JambAuth")}
+          haptic="selection"
+          accessibilityRole="button"
+          accessibilityLabel="Open JAMB Prep sign in and account creation"
+        >
+          <View style={styles.jambEntryMark}><Text style={styles.jambEntryMarkText}>J</Text></View>
+          <View style={styles.jambEntryCopy}>
+            <Text style={styles.jambEntryEyebrow}>FOR JAMB CANDIDATES</Text>
+            <Text style={styles.jambEntryTitle}>Preparing for JAMB?</Text>
+            <Text style={styles.jambEntrySubtitle}>Open JAMB Prep to create an account or sign in</Text>
+          </View>
+          <Text style={styles.jambEntryArrow}>›</Text>
+        </PressableScale>
 
         {mode !== "forgot" && <View style={styles.modeRow}>
           {(["signup", "teacher", "login"] as Mode[]).map((m) => (
@@ -263,6 +280,14 @@ const styles = StyleSheet.create({
   container: { padding: spacing.xxl, paddingBottom: spacing.xxxl * 2 },
   title: { ...type.hero, fontSize: 32, lineHeight: 36, color: colors.text, marginTop: spacing.md },
   subtitle: { ...type.body, color: colors.tealDeep, marginTop: spacing.xs, marginBottom: spacing.xl, fontStyle: "italic" },
+  jambEntry: { flexDirection: "row", alignItems: "center", backgroundColor: colors.tealTint, borderRadius: radii.md, borderWidth: 1, borderColor: colors.teal, padding: spacing.md, marginBottom: spacing.lg },
+  jambEntryMark: { width: 42, height: 42, borderRadius: radii.sm, backgroundColor: colors.teal, alignItems: "center", justifyContent: "center", marginRight: spacing.md },
+  jambEntryMarkText: { color: "#fff", fontSize: 21, fontFamily: type.h3.fontFamily },
+  jambEntryCopy: { flex: 1 },
+  jambEntryEyebrow: { color: colors.tealDeep, fontSize: 10, letterSpacing: 1, fontFamily: type.bodyBold.fontFamily },
+  jambEntryTitle: { color: colors.text, fontSize: 15, fontFamily: type.bodyBold.fontFamily, marginTop: 2 },
+  jambEntrySubtitle: { color: colors.textMuted, fontSize: 11, lineHeight: 15, marginTop: 2, fontFamily: type.body.fontFamily },
+  jambEntryArrow: { color: colors.tealDeep, fontSize: 28, marginLeft: spacing.xs, fontFamily: type.body.fontFamily },
   modeRow: { flexDirection: "row", backgroundColor: colors.card, borderRadius: radii.md, padding: 4, marginBottom: spacing.md, ...shadow.card },
   modeButton: { flex: 1, paddingVertical: spacing.sm, borderRadius: radii.sm, alignItems: "center" },
   modeButtonActive: { backgroundColor: colors.navy },
