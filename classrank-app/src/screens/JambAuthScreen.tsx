@@ -18,7 +18,7 @@ import { colors, radii, spacing, type, shadow } from "../theme/tokens";
 type Mode = "signup" | "login";
 
 export default function JambAuthScreen() {
-  const navigation = useNavigation<NavigationProp<{ JambAuth: undefined }>>();
+  const navigation = useNavigation<NavigationProp<{ JambAuth: undefined; JambDashboard: undefined }>>();
   const [mode, setMode] = useState<Mode>("signup");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -29,11 +29,9 @@ export default function JambAuthScreen() {
   const canContinue = email.trim().length > 0 && password.length >= 6 && (!isSignup || name.trim().length > 0);
 
   const showPreviewNotice = () => {
-    Alert.alert(
-      "Coming soon",
-      "This is the JAMB account interface preview. Account creation and sign-in will be connected in the next phase."
-    );
+    Alert.alert("Coming soon", "Password recovery will be connected when JAMB accounts are implemented.");
   };
+  const openDashboardPreview = () => navigation.navigate("JambDashboard");
 
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
@@ -84,6 +82,7 @@ export default function JambAuthScreen() {
             <Text style={styles.formDescription}>
               {isSignup ? "Set up your account and get ready to start practising." : "Sign in to continue your JAMB preparation."}
             </Text>
+            <Text style={styles.previewNote}>Design preview only — account access will be connected in a later phase.</Text>
 
             <View style={styles.modeSwitch}>
               <Pressable
@@ -170,13 +169,13 @@ export default function JambAuthScreen() {
             )}
 
             <Pressable
-              onPress={showPreviewNotice}
+              onPress={openDashboardPreview}
               disabled={!canContinue}
               style={[styles.primaryButton, !canContinue && styles.primaryButtonDisabled]}
               accessibilityRole="button"
               accessibilityState={{ disabled: !canContinue }}
             >
-              <Text style={styles.primaryButtonText}>{isSignup ? "Create my account" : "Sign in to JAMB Prep"}</Text>
+              <Text style={styles.primaryButtonText}>Enter dashboard preview</Text>
               <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
             </Pressable>
 
@@ -225,6 +224,7 @@ const styles = StyleSheet.create({
   formEyebrow: { color: colors.tealDeep, fontSize: 9, letterSpacing: 1.4, fontFamily: type.bodyBold.fontFamily },
   formTitle: { color: colors.text, fontSize: 23, lineHeight: 29, fontFamily: type.h2.fontFamily, marginTop: spacing.xs },
   formDescription: { color: colors.textMuted, fontSize: 12, lineHeight: 18, fontFamily: type.body.fontFamily, marginTop: spacing.xs },
+  previewNote: { color: colors.tealDeep, fontSize: 10, lineHeight: 15, marginTop: spacing.sm, fontFamily: type.bodySemibold.fontFamily },
   modeSwitch: { flexDirection: "row", backgroundColor: colors.paper, borderRadius: radii.md, padding: 4, marginTop: spacing.lg },
   modeButton: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.md, borderRadius: radii.sm },
   modeButtonActive: { backgroundColor: colors.ink },
