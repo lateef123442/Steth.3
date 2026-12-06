@@ -1,10 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
+  Animated,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,7 +12,10 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, type NavigationProp } from "@react-navigation/native";
-import { colors, radii, spacing, type, shadow } from "../theme/tokens";
+import { colors, radii, spacing, type, shadow, motion } from "../theme/tokens";
+import { LinearGradient } from "expo-linear-gradient";
+import PressableScale from "../components/animated/PressableScale";
+import PulseRing from "../components/animated/PulseRing";
 
 type Mode = "signup" | "login";
 
@@ -24,6 +26,15 @@ export default function JambAuthScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const entrance = useRef(new Animated.Value(0)).current;
+  const formMotion = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.spring(entrance, { toValue: 1, useNativeDriver: true, damping: 18, stiffness: 125 }).start();
+  }, [entrance]);
+  useEffect(() => {
+    formMotion.setValue(0);
+    Animated.timing(formMotion, { toValue: 1, duration: motion.timingMedium.duration, useNativeDriver: true }).start();
+  }, [mode, formMotion]);
 
   const isSignup = mode === "signup";
   const canContinue = email.trim().length > 0 && password.length >= 6 && (!isSignup || name.trim().length > 0);
@@ -36,16 +47,16 @@ export default function JambAuthScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <Pressable onPress={() => navigation.goBack()} style={styles.backButton} accessibilityRole="button">
+        <Animated.ScrollView style={{ opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <PressableScale onPress={() => navigation.goBack()} style={styles.backButton} accessibilityRole="button">
             <Ionicons name="arrow-back" size={18} color={colors.text} />
             <Text style={styles.backText}>Back to Steth</Text>
-          </Pressable>
+          </PressableScale>
 
           <View style={styles.brandRow}>
-            <View style={styles.brandMark}>
+            <LinearGradient colors={["#0D9488", "#176B68"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.brandMark}>
               <Ionicons name="school" size={22} color="#FFFFFF" />
-            </View>
+            </LinearGradient>
             <View style={styles.brandWords}>
               <Text style={styles.brandName}>STETH</Text>
               <Text style={styles.brandSub}>JAMB PREP</Text>
@@ -53,14 +64,19 @@ export default function JambAuthScreen() {
             <View style={styles.portalPill}><Text style={styles.portalPillText}>UTME PORTAL</Text></View>
           </View>
 
-          <View style={styles.heroCard}>
+          <LinearGradient colors={["#10162C", "#17384D", "#0D615B"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroCard}>
+            <View pointerEvents="none" style={styles.heroPulse}>
+              <PulseRing size={122} strokeWidth={3} progress={1} color="rgba(139,232,211,0.52)" trackColor="rgba(255,255,255,0.10)" pulse>
+                <View style={styles.heroPulseCenter}><Ionicons name="sparkles" size={25} color="#C7F5E9" /></View>
+              </PulseRing>
+            </View>
             <View style={styles.heroIconWrap}>
               <Ionicons name="book-outline" size={27} color="#FFFFFF" />
             </View>
-            <Text style={styles.heroEyebrow}>YOUR NEXT CHAPTER STARTS HERE</Text>
-            <Text style={styles.heroTitle}>Prepare smarter for JAMB.</Text>
+            <Text style={styles.heroEyebrow}>YOUR JAMB JOURNEY STARTS HERE</Text>
+            <Text style={styles.heroTitle}>Prepare with purpose. Aim higher.</Text>
             <Text style={styles.heroDescription}>
-              Build confidence one practice session at a time. Your JAMB study space starts here.
+              Your practice, study resources and preparation tools — brought together in one focused space.
             </Text>
             <View style={styles.featureRow}>
               <View style={styles.featureItem}>
@@ -74,7 +90,7 @@ export default function JambAuthScreen() {
             </View>
             <View style={styles.heroOrbOne} />
             <View style={styles.heroOrbTwo} />
-          </View>
+          </LinearGradient>
 
           <View style={styles.formCard}>
             <Text style={styles.formEyebrow}>JAMB STUDENT ACCESS</Text>
@@ -82,27 +98,28 @@ export default function JambAuthScreen() {
             <Text style={styles.formDescription}>
               {isSignup ? "Set up your account and get ready to start practising." : "Sign in to continue your JAMB preparation."}
             </Text>
-            <Text style={styles.previewNote}>Design preview only — account access will be connected in a later phase.</Text>
+            <Text style={styles.previewNote}>Preview mode · Account access will be connected in a later phase.</Text>
 
             <View style={styles.modeSwitch}>
-              <Pressable
+              <PressableScale
                 onPress={() => setMode("signup")}
                 style={[styles.modeButton, isSignup && styles.modeButtonActive]}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: isSignup }}
               >
                 <Text style={[styles.modeText, isSignup && styles.modeTextActive]}>Create account</Text>
-              </Pressable>
-              <Pressable
+              </PressableScale>
+              <PressableScale
                 onPress={() => setMode("login")}
                 style={[styles.modeButton, !isSignup && styles.modeButtonActive]}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: !isSignup }}
               >
                 <Text style={[styles.modeText, !isSignup && styles.modeTextActive]}>Sign in</Text>
-              </Pressable>
+              </PressableScale>
             </View>
 
+            <Animated.View style={{ opacity: formMotion, transform: [{ translateY: formMotion.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
             {isSignup && (
               <>
                 <Text style={styles.label}>Full name</Text>
@@ -157,27 +174,30 @@ export default function JambAuthScreen() {
                 textContentType={isSignup ? "newPassword" : "password"}
                 returnKeyType="done"
               />
-              <Pressable onPress={() => setShowPassword((value) => !value)} hitSlop={10} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"}>
+              <PressableScale onPress={() => setShowPassword((value) => !value)} hitSlop={10} accessibilityRole="button" accessibilityLabel={showPassword ? "Hide password" : "Show password"}>
                 <Ionicons name={showPassword ? "eye-off-outline" : "eye-outline"} size={19} color={colors.textMuted} />
-              </Pressable>
+              </PressableScale>
             </View>
+            {isSignup && <Text style={styles.passwordHint}>Use at least 6 characters for your password.</Text>}
 
             {!isSignup && (
-              <Pressable onPress={showPreviewNotice} style={styles.forgotButton}>
+              <PressableScale onPress={showPreviewNotice} style={styles.forgotButton}>
                 <Text style={styles.forgotText}>Forgot password?</Text>
-              </Pressable>
+              </PressableScale>
             )}
 
-            <Pressable
+            <PressableScale
               onPress={openDashboardPreview}
               disabled={!canContinue}
               style={[styles.primaryButton, !canContinue && styles.primaryButtonDisabled]}
               accessibilityRole="button"
               accessibilityState={{ disabled: !canContinue }}
             >
-              <Text style={styles.primaryButtonText}>Enter dashboard preview</Text>
+              <LinearGradient colors={["#0D9488", "#087C76"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFillObject} />
+              <Text style={styles.primaryButtonText}>Explore JAMB Prep</Text>
               <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-            </Pressable>
+            </PressableScale>
+            </Animated.View>
 
             <Text style={styles.switchPrompt}>
               {isSignup ? "Already have an account?" : "New to JAMB Prep?"}{" "}
@@ -189,9 +209,9 @@ export default function JambAuthScreen() {
 
           <View style={styles.footerNote}>
             <Ionicons name="shield-checkmark-outline" size={15} color={colors.textMuted} />
-            <Text style={styles.footerNoteText}>A dedicated study space for your JAMB journey.</Text>
+            <Text style={styles.footerNoteText}>Built to help you prepare with confidence.</Text>
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -199,47 +219,51 @@ export default function JambAuthScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  safe: { flex: 1, backgroundColor: colors.paper },
-  content: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.xxxl, flexGrow: 1 },
-  backButton: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: spacing.sm, paddingRight: spacing.md, gap: spacing.sm },
-  backText: { color: colors.textMuted, fontSize: 13, fontFamily: type.bodySemibold.fontFamily },
-  brandRow: { flexDirection: "row", alignItems: "center", marginTop: spacing.lg, marginBottom: spacing.lg },
-  brandMark: { width: 42, height: 42, borderRadius: radii.md, backgroundColor: colors.teal, alignItems: "center", justifyContent: "center" },
-  brandWords: { marginLeft: spacing.sm },
-  brandName: { color: colors.ink, fontSize: 16, letterSpacing: 1.5, fontFamily: type.h1.fontFamily },
-  brandSub: { color: colors.tealDeep, fontSize: 9, letterSpacing: 1.8, fontFamily: type.bodyBold.fontFamily, marginTop: 1 },
-  portalPill: { marginLeft: "auto", borderRadius: radii.pill, backgroundColor: colors.tealTint, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  portalPillText: { color: colors.tealDeep, fontSize: 9, letterSpacing: 1, fontFamily: type.bodyBold.fontFamily },
-  heroCard: { backgroundColor: colors.ink, borderRadius: radii.xl, padding: spacing.xl, overflow: "hidden", position: "relative" },
-  heroIconWrap: { width: 48, height: 48, borderRadius: radii.md, backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center", marginBottom: spacing.lg },
-  heroEyebrow: { color: "#8CE4D4", fontSize: 9, letterSpacing: 1.5, fontFamily: type.bodyBold.fontFamily },
-  heroTitle: { color: "#FFFFFF", fontSize: 28, lineHeight: 34, fontFamily: type.h1.fontFamily, marginTop: spacing.sm, maxWidth: 290 },
-  heroDescription: { color: "#D2DEE8", fontSize: 13, lineHeight: 20, fontFamily: type.body.fontFamily, marginTop: spacing.sm, maxWidth: 310 },
-  featureRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg, marginTop: spacing.lg },
-  featureItem: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  featureText: { color: "#FFFFFF", fontSize: 11, fontFamily: type.bodySemibold.fontFamily },
-  heroOrbOne: { position: "absolute", width: 150, height: 150, borderRadius: 75, borderWidth: 1, borderColor: "rgba(255,255,255,0.09)", right: -60, top: -65 },
-  heroOrbTwo: { position: "absolute", width: 105, height: 105, borderRadius: 53, borderWidth: 1, borderColor: "rgba(255,255,255,0.08)", right: -36, top: -42 },
-  formCard: { backgroundColor: colors.card, borderRadius: radii.xl, padding: spacing.xl, marginTop: spacing.xl, borderWidth: 1, borderColor: colors.border, ...shadow.card },
-  formEyebrow: { color: colors.tealDeep, fontSize: 9, letterSpacing: 1.4, fontFamily: type.bodyBold.fontFamily },
-  formTitle: { color: colors.text, fontSize: 23, lineHeight: 29, fontFamily: type.h2.fontFamily, marginTop: spacing.xs },
-  formDescription: { color: colors.textMuted, fontSize: 12, lineHeight: 18, fontFamily: type.body.fontFamily, marginTop: spacing.xs },
-  previewNote: { color: colors.tealDeep, fontSize: 10, lineHeight: 15, marginTop: spacing.sm, fontFamily: type.bodySemibold.fontFamily },
-  modeSwitch: { flexDirection: "row", backgroundColor: colors.paper, borderRadius: radii.md, padding: 4, marginTop: spacing.lg },
-  modeButton: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: spacing.md, borderRadius: radii.sm },
-  modeButtonActive: { backgroundColor: colors.ink },
-  modeText: { color: colors.textMuted, fontSize: 12, fontFamily: type.bodySemibold.fontFamily },
-  modeTextActive: { color: "#FFFFFF" },
-  label: { color: colors.textMuted, fontSize: 11, fontFamily: type.bodySemibold.fontFamily, marginTop: spacing.lg, marginBottom: spacing.sm },
-  inputWrap: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: spacing.sm, borderRadius: radii.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.paper, paddingHorizontal: spacing.md },
-  input: { flex: 1, minWidth: 0, color: colors.text, fontSize: 14, fontFamily: type.body.fontFamily, paddingVertical: spacing.md },
-  forgotButton: { alignSelf: "flex-end", marginTop: spacing.sm, paddingVertical: spacing.xs },
-  forgotText: { color: colors.tealDeep, fontSize: 12, fontFamily: type.bodySemibold.fontFamily },
-  primaryButton: { minHeight: 54, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: spacing.sm, backgroundColor: colors.tealDeep, borderRadius: radii.md, marginTop: spacing.xl, ...shadow.floating },
-  primaryButtonDisabled: { opacity: 0.45, shadowOpacity: 0 },
-  primaryButtonText: { color: "#FFFFFF", fontSize: 14, fontFamily: type.bodyBold.fontFamily },
-  switchPrompt: { color: colors.textMuted, fontSize: 12, textAlign: "center", marginTop: spacing.lg, fontFamily: type.body.fontFamily },
+  safe: { flex: 1, backgroundColor: "#F4F7FA" },
+  content: { paddingHorizontal: 21, paddingTop: 10, paddingBottom: 34, flexGrow: 1 },
+  backButton: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", paddingVertical: 9, paddingHorizontal: 13, paddingRight: 16, gap: 8, borderRadius: radii.pill, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: "#E8EDF2" },
+  backText: { color: colors.textMuted, fontSize: 11, fontFamily: type.bodySemibold.fontFamily },
+  brandRow: { flexDirection: "row", alignItems: "center", marginTop: 17, marginBottom: 18 },
+  brandMark: { width: 44, height: 44, borderRadius: 15, alignItems: "center", justifyContent: "center", ...shadow.floating },
+  brandWords: { marginLeft: 11 },
+  brandName: { color: colors.ink, fontSize: 17, letterSpacing: 1.6, fontFamily: type.h1.fontFamily },
+  brandSub: { color: colors.tealDeep, fontSize: 9, letterSpacing: 1.7, fontFamily: type.bodyBold.fontFamily, marginTop: 1 },
+  portalPill: { marginLeft: "auto", borderRadius: radii.pill, backgroundColor: "#E6F4EF", borderWidth: 1, borderColor: "#D9ECE4", paddingHorizontal: 12, paddingVertical: 8 },
+  portalPillText: { color: colors.tealDeep, fontSize: 8, letterSpacing: 1.1, fontFamily: type.bodyBold.fontFamily },
+  heroCard: { borderRadius: 25, padding: 22, minHeight: 264, overflow: "hidden", position: "relative", justifyContent: "center", ...shadow.floating },
+  heroIconWrap: { width: 44, height: 44, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.13)", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", alignItems: "center", justifyContent: "center", marginBottom: 17 },
+  heroEyebrow: { color: "#A9ECDD", fontSize: 8, letterSpacing: 1.6, fontFamily: type.bodyBold.fontFamily },
+  heroTitle: { color: "#FFFFFF", fontSize: 27, lineHeight: 33, letterSpacing: -0.7, fontFamily: type.h1.fontFamily, marginTop: 9, maxWidth: 222 },
+  heroDescription: { color: "#D6E5E8", fontSize: 11, lineHeight: 18, fontFamily: type.body.fontFamily, marginTop: 8, maxWidth: 228 },
+  featureRow: { flexDirection: "row", flexWrap: "wrap", gap: 15, marginTop: 19 },
+  featureItem: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "rgba(255,255,255,0.09)", borderWidth: 1, borderColor: "rgba(255,255,255,0.10)", borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 7 },
+  featureText: { color: "#FFFFFF", fontSize: 9, fontFamily: type.bodySemibold.fontFamily },
+  heroOrbOne: { position: "absolute", width: 160, height: 160, borderRadius: 80, borderWidth: 1, borderColor: "rgba(255,255,255,0.09)", right: -74, top: -65 },
+  heroOrbTwo: { position: "absolute", width: 112, height: 112, borderRadius: 56, borderWidth: 1, borderColor: "rgba(255,255,255,0.10)", right: -49, top: -40 },
+  formCard: { backgroundColor: colors.card, borderRadius: 25, padding: 21, marginTop: 17, borderWidth: 1, borderColor: "#E7ECF2", ...shadow.card },
+  formEyebrow: { color: colors.tealDeep, fontSize: 8, letterSpacing: 1.5, fontFamily: type.bodyBold.fontFamily },
+  formTitle: { color: colors.ink, fontSize: 24, lineHeight: 30, letterSpacing: -0.5, fontFamily: type.h2.fontFamily, marginTop: 5 },
+  formDescription: { color: colors.textMuted, fontSize: 11, lineHeight: 17, fontFamily: type.body.fontFamily, marginTop: 5 },
+  previewNote: { color: colors.tealDeep, fontSize: 9, lineHeight: 14, marginTop: 8, fontFamily: type.bodySemibold.fontFamily },
+  modeSwitch: { flexDirection: "row", backgroundColor: "#F0F3F7", borderRadius: 15, padding: 4, marginTop: 17, marginBottom: 1 },
+  modeButton: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 12, borderRadius: 12 },
+  modeButtonActive: { backgroundColor: colors.ink, ...shadow.card },
+  modeText: { color: colors.textMuted, fontSize: 11, fontFamily: type.bodySemibold.fontFamily },
+  modeTextActive: { color: "#FFFFFF", fontFamily: type.bodyBold.fontFamily },
+  label: { color: colors.ink, fontSize: 10, fontFamily: type.bodySemibold.fontFamily, marginTop: 16, marginBottom: 7 },
+  inputWrap: { minHeight: 51, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, borderWidth: 1, borderColor: "#E5EAF0", backgroundColor: "#F8FAFC", paddingHorizontal: 13 },
+  input: { flex: 1, minWidth: 0, color: colors.ink, fontSize: 13, fontFamily: type.body.fontFamily, paddingVertical: 12 },
+  forgotButton: { alignSelf: "flex-end", marginTop: 8, paddingVertical: 5 },
+  forgotText: { color: colors.tealDeep, fontSize: 10, fontFamily: type.bodyBold.fontFamily },
+  primaryButton: { minHeight: 53, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 9, borderRadius: 15, marginTop: 20, overflow: "hidden", ...shadow.floating },
+  primaryButtonDisabled: { opacity: 0.48, shadowOpacity: 0 },
+  primaryButtonText: { color: "#FFFFFF", fontSize: 12, fontFamily: type.bodyBold.fontFamily, letterSpacing: 0.15 },
+  switchPrompt: { color: colors.textMuted, fontSize: 11, textAlign: "center", marginTop: 17, fontFamily: type.body.fontFamily },
   switchLink: { color: colors.tealDeep, fontFamily: type.bodyBold.fontFamily },
-  footerNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs, marginTop: spacing.lg },
-  footerNoteText: { color: colors.textMuted, fontSize: 10, fontFamily: type.body.fontFamily },
+  footerNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 17 },
+  footerNoteText: { color: colors.textFaint, fontSize: 9, fontFamily: type.body.fontFamily },
+
+  heroPulse: { position: "absolute", right: -10, top: 42, opacity: 0.95 },
+  heroPulseCenter: { width: 52, height: 52, borderRadius: 26, backgroundColor: "rgba(255,255,255,0.09)", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.15)" },
+  passwordHint: { color: colors.textFaint, fontSize: 9, marginTop: 6, fontFamily: type.body.fontFamily },
 });
