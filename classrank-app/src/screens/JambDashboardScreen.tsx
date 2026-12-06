@@ -32,7 +32,7 @@ function SimulatorCard({ jamb, onPress }: { jamb?: boolean; onPress: () => void 
   </Pressable>;
 }
 function QuickLink({ title, icon, background, accent, onPress }: { title: string; icon: keyof typeof Ionicons.glyphMap; background: string; accent: string; onPress: () => void }) {
-  return <Pressable onPress={onPress} style={[styles.quickLink, { backgroundColor: background }]}><Text style={styles.quickLinkTitle}>{title}</Text><View style={[styles.quickLinkIcon, { backgroundColor: accent }]}><Ionicons name={icon} size={23} color="#FFFFFF" /></View><Ionicons name="arrow-up-right" size={17} color={colors.textMuted} style={styles.quickArrow} /></Pressable>;
+  return <Pressable onPress={onPress} style={[styles.quickLink, { backgroundColor: background }]}><Text style={styles.quickLinkTitle}>{title}</Text><View style={[styles.quickLinkIcon, { backgroundColor: accent }]}><Ionicons name={icon} size={23} color="#FFFFFF" /></View><Ionicons name="open-outline" size={17} color={colors.textMuted} style={styles.quickArrow} /></Pressable>;
 }
 function EventCard({ item, onPress }: { item: (typeof EVENTS)[number]; onPress: () => void }) {
   return <Pressable onPress={onPress} style={styles.eventCard}><View style={styles.eventDate}><Ionicons name="calendar" size={14} color="#B85D12" /><Text style={styles.eventDateText}>{item.day} {item.month}</Text></View><Text style={styles.eventTitle}>{item.title}</Text><Text style={styles.eventDetail}>{item.detail}</Text></Pressable>;
