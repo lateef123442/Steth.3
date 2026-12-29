@@ -278,3 +278,22 @@ export async function removeCourseThumbnail(courseId: string, oldPath?: string |
   await call<string | null>("staff_set_course_thumbnail", { p_course_id: courseId, p_path: null });
   if (oldPath) supabase.storage.from("course-thumbnails").remove([oldPath]).catch(() => {});
 }
+
+
+// ── course live classes (Google Meet links; the app does not host video) ──
+export interface CourseLiveClass {
+  id: string; course_id: string; title: string; description: string; meet_url: string;
+  starts_at: string; duration_minutes: number; created_at: string;
+}
+export const fetchCourseLiveClasses = async (courseId: string) =>
+  (await call<CourseLiveClass[]>("get_course_live_classes", { p_course_id: courseId })) ?? [];
+export const saveCourseLiveClass = (item: {
+  id?: string | null; courseId: string; title: string; description: string; meetUrl: string;
+  startsAt: string; durationMinutes: number;
+}) => call<string>("staff_save_course_live_class", {
+  p_id: item.id ?? null, p_course_id: item.courseId, p_title: item.title,
+  p_description: item.description, p_meet_url: item.meetUrl,
+  p_starts_at: item.startsAt, p_duration_minutes: item.durationMinutes,
+});
+export const deleteCourseLiveClass = (id: string) =>
+  call<void>("staff_delete_course_live_class", { p_id: id });

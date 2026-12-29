@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, Alert } from "react-native";
 import { colors, spacing, type } from "../../theme/tokens";
+import { visibleQuestionOptions, questionOptionLabel } from "../../lib/studyCourseSync";
 import PressableScale from "../../components/animated/PressableScale";
 import { Back, Bar, Btn, Card, Empty, Muted, Tag, s, ListSkeleton } from "../../components/study/ui";
 import { Screen } from "../../components/responsive";
@@ -9,7 +10,6 @@ import {
   type DailyQuizAttempt, type DailyQuizStatus, type DailyAnswerResult,
 } from "../../lib/courseApi";
 
-const LETTERS = ["A", "B", "C", "D"];
 type Phase = "loading" | "error" | "confirm" | "starting" | "playing" | "locked" | "empty" | "done";
 
 /** Daily course quiz: questions are fetched only after explicit confirmation. Starting reserves the day's one attempt. */
@@ -186,7 +186,7 @@ export default function CourseDailyScreen({ navigation, route }: any) {
     else { setI(i + 1); setPicked(null); setRes(null); }
   };
   const askAi = () => navigation.navigate("Companion", {
-    prompt: `Help me understand this ${code ?? "course"} question${q.topic ? ` (topic: ${q.topic})` : ""}: "${q.question}" Options: ${q.options.map((o, k) => `${LETTERS[k]}) ${o}`).join("; ")}. I chose ${LETTERS[picked ?? 0]}${res ? (res.is_correct ? " and it was right" : " and it was wrong") : ""}. Explain the idea behind it step by step.`,
+    prompt: `Help me understand this ${code ?? "course"} question${q.topic ? ` (topic: ${q.topic})` : ""}: "${q.question}" Options: ${visibleQuestionOptions(q.options).map((o, k) => `${questionOptionLabel(q.options, k)}) ${o}`).join("; ")}. I chose ${questionOptionLabel(q.options, picked ?? 0)}${res ? (res.is_correct ? " and it was right" : " and it was wrong") : ""}. Explain the idea behind it step by step.`,
   });
 
   return (
@@ -200,13 +200,13 @@ export default function CourseDailyScreen({ navigation, route }: any) {
       <Card style={{ marginTop: spacing.lg }}>
         {!!q.topic && <Muted>{q.topic}</Muted>}
         <Text style={[s.h3, { marginTop: 2 }]}>{q.question}</Text>
-        {q.options.map((option, k) => {
+        {visibleQuestionOptions(q.options).map((option, k) => {
           const isPicked = picked === k, isRight = !!res && k === res.correct_index, isWrong = !!res && isPicked && !res.is_correct;
           const border = isRight ? colors.success : isWrong ? colors.danger : isPicked ? colors.teal : colors.border;
           const bg = isRight ? colors.successTint : isWrong ? colors.dangerTint : isPicked ? colors.tealTint : colors.card;
           return <PressableScale key={k} onPress={() => choose(k)} disabled={!!res || busy}>
             <View style={{ marginTop: spacing.sm, padding: spacing.md, borderRadius: 12, borderWidth: 1.5, borderColor: border, backgroundColor: bg }}>
-              <Text style={type.body}>{LETTERS[k]}) {option}{isRight ? "  ✓" : isWrong ? "  ✗" : ""}</Text>
+              <Text style={type.body}>{questionOptionLabel(q.options, k)}) {option}{isRight ? "  ✓" : isWrong ? "  ✗" : ""}</Text>
             </View>
           </PressableScale>;
         })}
@@ -214,7 +214,7 @@ export default function CourseDailyScreen({ navigation, route }: any) {
       {res && <Card style={{ borderColor: res.is_correct ? colors.success : colors.danger }}>
         <Text style={[s.h3, { color: res.is_correct ? colors.success : colors.danger }]}>{res.already_answered ? "You already answered this one" : res.is_correct ? `Correct! +${res.points_earned} pts` : "Not quite"}</Text>
         {!!res.explanation && <Text style={[type.body, { color: colors.text, marginTop: 4 }]}>{res.explanation}</Text>}
-        {!res.is_correct && !res.explanation && <Muted>The right answer was {LETTERS[res.correct_index]}.</Muted>}
+        {!res.is_correct && !res.explanation && <Muted>The right answer was {questionOptionLabel(q.options, res.correct_index)}.</Muted>}
         <Btn ghost label={res.is_correct ? "Go deeper with the AI guide" : "Explain this with the AI guide"} onPress={askAi} />
       </Card>}
       {res && <Btn label={i === qs.length - 1 ? "Finish" : "Next question"} disabled={busy} onPress={next} />}

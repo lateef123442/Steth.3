@@ -6,11 +6,12 @@ import { Btn, Card, Chip, Empty, Field, Label, Muted, Tag, s } from "../../compo
 import { ChipRow } from "../../components/responsive";
 import Dropdown from "../../components/Dropdown";
 import { saveQuestion, saveQuestionsBulk, deleteCourseContent } from "../../lib/courseApi";
-import { CourseBundle, CourseTopic, QuestionPurpose } from "../../lib/studyCourseSync";
+import { CourseBundle, CourseTopic, QuestionPurpose, questionIsTrueFalse, questionOptionLabel } from "../../lib/studyCourseSync";
 import { generateQuestions, FileInfo } from "../../lib/studyAi";
 import { parseQuestionBlocks, ParsedQuestion } from "../../lib/bulkImport";
 
-const LETTERS = ["A", "B", "C", "D"];
+const LETTERS = ["A", "B", "C", "D"] as const;
+const MATH_SYMBOLS = ["²", "³", "⁴", "₁", "₂", "₃", "₄", "√", "π", "×", "÷", "±", "≤", "≥", "∑", "∫", "°", "→"];
 export const PURPOSE_COPY: Record<QuestionPurpose, { title: string; blurb: string }> = {
   practice: { title: "Practice questions", blurb: "Add at least 10 per topic. Students must pass a 10-question check (7/10) to finish that topic; after that, they can practise these any time." },
   daily: { title: "Daily quiz questions", blurb: "Served a few at a time, at random, from topics a student has started reading. Only a student's first answer counts and earns points." },
@@ -30,6 +31,7 @@ export default function QuestionManager({ courseId, bundle, purpose, topics, fix
   const effTopic = pinned ? fixedTopicId! : topicId;
   const topicName = (id?: string | null) => topics.find((t) => t.id === id)?.title ?? "No topic";
   const [text, setText] = useState(""), [opts, setOpts] = useState(["", "", "", ""]), [right, setRight] = useState(0), [why, setWhy] = useState("");
+  const [answerFormat, setAnswerFormat] = useState<"abcd" | "true_false">("abcd");
   const [busy, setBusy] = useState(false), [drafting, setDrafting] = useState(false);
   const [drafts, setDrafts] = useState<ParsedQuestion[]>([]);
   const [paste, setPaste] = useState("");
@@ -46,10 +48,10 @@ export default function QuestionManager({ courseId, bundle, purpose, topics, fix
   const idFor = (name: string) => (name.trim() ? topics.find((t) => t.title.toLowerCase() === name.trim().toLowerCase())?.id ?? null : effTopic);
 
   const add = () => {
-    if (!text.trim() || opts.some((o) => !o.trim())) return Alert.alert("Incomplete", "Enter the question and all four options.");
+    if (!text.trim() || opts.slice(0, answerFormat === "true_false" ? 2 : 4).some((o) => !o.trim())) return Alert.alert("Incomplete", answerFormat === "true_false" ? "Enter the question and choose True or False as the correct answer." : "Enter the question and all four options.");
     run(async () => {
-      await saveQuestion({ courseId, topicId: effTopic, purpose, question: text, options: opts.map((o) => o.trim()), correctIndex: right, explanation: why });
-      setText(""); setOpts(["", "", "", ""]); setWhy(""); setRight(0);
+      await saveQuestion({ courseId, topicId: effTopic, purpose, question: text, options: answerFormat === "true_false" ? ["True", "False", "", ""] : opts.map((o) => o.trim()), correctIndex: right, explanation: why });
+      setText(""); setOpts(["", "", "", ""]); setWhy(""); setRight(0); setAnswerFormat("abcd");
     }, "Couldn't save question");
   };
   const publish = async (items: ParsedQuestion[]) => {
@@ -110,7 +112,7 @@ export default function QuestionManager({ courseId, bundle, purpose, topics, fix
         <Card key={q.id} style={{ flexDirection: "row", alignItems: "center", marginTop: spacing.sm }}>
           <View style={{ flex: 1 }}>
             <Text style={type.bodyMedium} numberOfLines={2}>{q.question}</Text>
-            <Muted>{q.topic || "No topic"} · answer {LETTERS[q.correct_index]}</Muted>
+            <Muted>{q.topic || "No topic"} · answer {questionOptionLabel(q.options, q.correct_index)}</Muted>
           </View>
           <PressableScale onPress={() => setEditingId(q.id)} disabled={busy} style={{ padding: spacing.sm }} accessibilityRole="button" accessibilityLabel="Edit question"><Text style={[s.muted, { color: colors.teal, fontWeight: "700" }]}>Edit</Text></PressableScale>
           <PressableScale onPress={() => del(q.id)} style={{ padding: spacing.sm }}><Text style={s.muted}>Delete</Text></PressableScale>
@@ -131,17 +133,22 @@ export default function QuestionManager({ courseId, bundle, purpose, topics, fix
           />
         </>
       )}
-      <Field value={text} onChangeText={setText} placeholder="Question" multiline />
-      {opts.map((o, i) => (
+      <MathTextField value={text} onChangeText={setText} placeholder="Question — add formulas and symbols as needed" multiline />
+      <Muted style={{ marginTop: spacing.sm }}>ANSWER FORMAT</Muted>
+      <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
+        <Chip label="A · B · C · D" on={answerFormat === "abcd"} onPress={() => { setAnswerFormat("abcd"); setOpts(["", "", "", ""]); setRight(0); }} />
+        <Chip label="True / False" on={answerFormat === "true_false"} onPress={() => { setAnswerFormat("true_false"); setOpts(["True", "False", "", ""]); setRight((v) => Math.min(v, 1)); }} />
+      </View>
+      {opts.slice(0, answerFormat === "true_false" ? 2 : 4).map((o, i) => (
         <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <PressableScale onPress={() => setRight(i)} style={{ marginTop: spacing.sm, width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: right === i ? colors.success : colors.border }}>
-            <Text style={[type.label, { color: right === i ? "#fff" : colors.text }]}>{LETTERS[i]}</Text>
+          <PressableScale onPress={() => setRight(i)} style={{ marginTop: spacing.sm, width: 76, minHeight: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: right === i ? colors.success : colors.border, paddingHorizontal: spacing.xs }}>
+            <Text style={[type.label, { color: right === i ? "#fff" : colors.text }]}>{answerFormat === "true_false" ? (i === 0 ? "TRUE" : "FALSE") : LETTERS[i]}</Text>
           </PressableScale>
-          <TextInput style={[s.input, { flex: 1 }]} value={o} onChangeText={(v) => setOpts(opts.map((x, k) => (k === i ? v : x)))} placeholder={`Option ${LETTERS[i]}`} placeholderTextColor={colors.textFaint} />
+          {answerFormat === "true_false" ? <Text style={[type.body, { flex: 1, padding: spacing.sm }]}>{o}</Text> : <TextInput style={[s.input, { flex: 1 }]} value={o} onChangeText={(v) => setOpts(opts.map((x, k) => (k === i ? v : x)))} placeholder={`Option ${LETTERS[i]}`} placeholderTextColor={colors.textFaint} />}
         </View>
       ))}
-      <Muted style={{ marginTop: 4 }}>Tap a letter to mark the correct answer (green).</Muted>
-      <Field value={why} onChangeText={setWhy} placeholder="Explanation shown after answering (the AI guide builds on this)" />
+      <Muted style={{ marginTop: 4 }}>{answerFormat === "true_false" ? "Tap True or False to mark the correct answer." : "Tap a letter to mark the correct answer (green)."}</Muted>
+      <MathTextField value={why} onChangeText={setWhy} placeholder="Explanation shown after answering" />
       <Btn label={busy ? "Saving…" : "Add question"} disabled={busy} onPress={add} />
 
       <Label>DRAFT WITH AI</Label>
@@ -187,12 +194,13 @@ function QuestionEditCard({ q, topics, pinned, busy, onSave, onCancel }: {
   const [text, setText] = useState(q.question);
   const [opts, setOpts] = useState<string[]>([0, 1, 2, 3].map((i) => q.options?.[i] ?? ""));
   const [right, setRight] = useState(q.correct_index);
+  const [answerFormat, setAnswerFormat] = useState<"abcd" | "true_false">(questionIsTrueFalse(q.options) ? "true_false" : "abcd");
   const [why, setWhy] = useState(q.explanation ?? "");
   const [topicId, setTopicId] = useState<string | null>(q.topic_id ?? null);
   const changed = text !== q.question || opts.some((o, i) => o !== (q.options?.[i] ?? "")) || right !== q.correct_index || why !== (q.explanation ?? "") || topicId !== (q.topic_id ?? null);
   const save = () => {
-    if (!text.trim() || opts.some((o) => !o.trim())) return Alert.alert("Incomplete", "Enter the question and all four options.");
-    onSave({ question: text, options: opts.map((o) => o.trim()), correctIndex: right, explanation: why, topicId });
+    if (!text.trim() || opts.slice(0, answerFormat === "true_false" ? 2 : 4).some((o) => !o.trim())) return Alert.alert("Incomplete", "Enter the question and all required answer choices.");
+    onSave({ question: text, options: answerFormat === "true_false" ? ["True", "False", "", ""] : opts.map((o) => o.trim()), correctIndex: right, explanation: why, topicId });
   };
   return (
     <Card style={{ marginTop: spacing.sm, borderColor: colors.teal }}>
@@ -210,22 +218,49 @@ function QuestionEditCard({ q, topics, pinned, busy, onSave, onCancel }: {
           />
         </>
       )}
-      <Field value={text} onChangeText={setText} placeholder="Question" multiline />
-      {opts.map((o, i) => (
+      <MathTextField value={text} onChangeText={setText} placeholder="Question — add formulas and symbols as needed" multiline />
+      <Muted style={{ marginTop: spacing.sm }}>ANSWER FORMAT</Muted>
+      <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>
+        <Chip label="A · B · C · D" on={answerFormat === "abcd"} onPress={() => { setAnswerFormat("abcd"); setOpts(["", "", "", ""]); setRight(0); }} />
+        <Chip label="True / False" on={answerFormat === "true_false"} onPress={() => { setAnswerFormat("true_false"); setOpts(["True", "False", "", ""]); setRight((v) => Math.min(v, 1)); }} />
+      </View>
+      {opts.slice(0, answerFormat === "true_false" ? 2 : 4).map((o, i) => (
         <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-          <PressableScale onPress={() => setRight(i)} style={{ marginTop: spacing.sm, width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: right === i ? colors.success : colors.border }}>
-            <Text style={[type.label, { color: right === i ? "#fff" : colors.text }]}>{LETTERS[i]}</Text>
+          <PressableScale onPress={() => setRight(i)} style={{ marginTop: spacing.sm, width: 76, minHeight: 38, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: right === i ? colors.success : colors.border, paddingHorizontal: spacing.xs }}>
+            <Text style={[type.label, { color: right === i ? "#fff" : colors.text }]}>{answerFormat === "true_false" ? (i === 0 ? "TRUE" : "FALSE") : LETTERS[i]}</Text>
           </PressableScale>
-          <TextInput style={[s.input, { flex: 1 }]} value={o} onChangeText={(v) => setOpts(opts.map((x, k) => (k === i ? v : x)))} placeholder={`Option ${LETTERS[i]}`} placeholderTextColor={colors.textFaint} />
+          {answerFormat === "true_false" ? <Text style={[type.body, { flex: 1, padding: spacing.sm }]}>{o}</Text> : <TextInput style={[s.input, { flex: 1 }]} value={o} onChangeText={(v) => setOpts(opts.map((x, k) => (k === i ? v : x)))} placeholder={`Option ${LETTERS[i]}`} placeholderTextColor={colors.textFaint} />}
         </View>
       ))}
-      <Muted style={{ marginTop: 4 }}>Tap a letter to mark the correct answer (green).</Muted>
-      <Field value={why} onChangeText={setWhy} placeholder="Explanation shown after answering" />
+      <Muted style={{ marginTop: 4 }}>{answerFormat === "true_false" ? "Tap True or False to mark the correct answer." : "Tap a letter to mark the correct answer (green)."}</Muted>
+      <MathTextField value={why} onChangeText={setWhy} placeholder="Explanation shown after answering" />
       <Muted>Tests and exams already scheduled keep the wording they were created with.</Muted>
       <View style={[s.row, { marginTop: spacing.sm }]}>
         <Chip label={busy ? "Saving…" : "Save changes"} on onPress={() => { if (busy) return; if (!changed) return onCancel(); save(); }} />
         <Chip label="Cancel" on={false} onPress={onCancel} />
       </View>
     </Card>
+  );
+}
+
+
+/** Plain-text math entry with Unicode superscript/subscript and formula symbols; no fragile TeX dependency. */
+function MathTextField({ value, onChangeText, placeholder, multiline = false }: { value: string; onChangeText: (value: string) => void; placeholder: string; multiline?: boolean }) {
+  const [selection, setSelection] = React.useState({ start: value.length, end: value.length });
+  const insert = (symbol: string) => {
+    const start = Math.max(0, Math.min(selection.start, value.length));
+    const end = Math.max(start, Math.min(selection.end, value.length));
+    const next = value.slice(0, start) + symbol + value.slice(end);
+    onChangeText(next);
+    const cursor = start + symbol.length;
+    setSelection({ start: cursor, end: cursor });
+  };
+  return (
+    <View style={{ marginTop: spacing.sm }}>
+      <TextInput value={value} onChangeText={onChangeText} onSelectionChange={(event: any) => setSelection(event.nativeEvent.selection)} selection={selection} style={[s.input, multiline && { minHeight: 88, textAlignVertical: "top" }]} placeholder={placeholder} placeholderTextColor={colors.textFaint} multiline={multiline} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+        {MATH_SYMBOLS.map((symbol) => <PressableScale key={symbol} onPress={() => insert(symbol)} style={{ minWidth: 34, height: 32, paddingHorizontal: 7, alignItems: "center", justifyContent: "center", borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}><Text style={type.bodyMedium}>{symbol}</Text></PressableScale>)}
+      </View>
+    </View>
   );
 }

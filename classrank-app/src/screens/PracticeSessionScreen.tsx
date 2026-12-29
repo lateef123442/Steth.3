@@ -15,6 +15,7 @@ import AchievementToast from "../components/animated/AchievementToast";
 import { Back, Bar, Btn, Card, Label, Muted, s } from "../components/study/ui";
 import { useStudy, getStudyData, achievements, buildQuiz, recordAttempt, addCards, analyzeAttempt, topicName, dateStr, QuizMode, QuizAttempt, Question, AnswerRecord } from "../lib/studyStore";
 import { WRAP } from "../components/responsive";
+import { visibleQuestionOptions, questionOptionLabel } from "../lib/studyCourseSync";
 
 import EmojiIcon from "../components/EmojiIcon";
 const TITLES: Record<QuizMode, string> = { quick: "Quick Quiz", topic: "Topic Quiz", subject: "Course Quiz", mock: "Mock Exam", daily: "Daily Challenge", review: "Spaced Review" };
@@ -107,13 +108,13 @@ export default function PracticeSessionScreen({ navigation, route }: any) {
 
         <Reveal key={idx}>
         <Text style={[type.h2, { color: colors.text, marginTop: spacing.xl, marginBottom: spacing.lg }]}>{q.q}</Text>
-        {q.options.map((o, i) => {
+        {visibleQuestionOptions(q.options).map((o, i) => {
           const isPick = picked === i, isRight = i === q.correct;
           const tone = revealed ? (isRight ? st.right : isPick ? st.wrong : null) : isPick ? st.chosen : null;
           return (
             <AnswerFeedback key={i} status={revealed ? (isRight ? "right" : isPick ? "wrong" : "idle") : "idle"}>
             <PressableScale onPress={() => pick(i)} style={[st.opt, tone]}>
-              <Text style={[st.letter, tone && { color: colors.text }]}>{LETTERS[i]}</Text>
+              <Text style={[st.letter, tone && { color: colors.text }]}>{questionOptionLabel(q.options, i)}</Text>
               <Text style={[type.body, { color: colors.text, flex: 1 }]}>{o}</Text>
               {revealed && isRight && <EmojiIcon emoji="✅" />}{revealed && isPick && !isRight && <EmojiIcon emoji="❌" />}
             </PressableScale>
@@ -126,7 +127,7 @@ export default function PracticeSessionScreen({ navigation, route }: any) {
           <Reveal key={`why-${idx}`}>
           <Card style={{ backgroundColor: picked === q.correct ? colors.successTint : colors.dangerTint, borderWidth: 0, marginTop: spacing.md }}>
             <Text style={s.h3}>{picked === q.correct ? "Correct" : "Not quite"}</Text>
-            <Text style={[type.body, { color: colors.text, marginTop: 4 }]}>{q.explanation || `The correct answer is ${LETTERS[q.correct]}.`}</Text>
+            <Text style={[type.body, { color: colors.text, marginTop: 4 }]}>{q.explanation || `The correct answer is ${questionOptionLabel(q.options, q.correct)}.`}</Text>
           </Card>
           </Reveal>
         )}
@@ -171,7 +172,7 @@ function Results({ result, qs, picks, navigation, unlocked }: { result: QuizAtte
     const t2 = setTimeout(() => setFire(a.score >= 80), 700);
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
-  const ask = (q: Question) => navigation.navigate("Companion", { prompt: `I got this wrong: "${q.q}" (options: ${q.options.join(" / ")}). I don't want the answer yet. Give me a hint and ask me a guiding question.` });
+  const ask = (q: Question) => navigation.navigate("Companion", { prompt: `I got this wrong: "${q.q}" (options: ${visibleQuestionOptions(q.options).join(" / ")}). I don't want the answer yet. Give me a hint and ask me a guiding question.` });
 
   return (
     <SafeAreaView style={s.safe}>

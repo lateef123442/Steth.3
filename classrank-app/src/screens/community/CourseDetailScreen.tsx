@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, Alert } from "react-native";
+import { View, Text, Alert, Linking } from "react-native";
 import { colors, spacing, type } from "../../theme/tokens";
 import PressableScale from "../../components/animated/PressableScale";
 import { Back, Bar, Btn, Card, Empty, Label, Muted, Tag, YearTag, s, ListSkeleton } from "../../components/study/ui";
 import { Screen, useLayout } from "../../components/responsive";
 import CourseThumb from "../../components/CourseThumb";
-import { fetchCourseContent, fetchCourseThumbnail, fetchCourseExams, fetchCourseRanking, fetchDailyQuiz, ExamSummary, CourseRanking, DailyQuizStatus, KIND_LABEL } from "../../lib/courseApi";
+import { fetchCourseContent, fetchCourseThumbnail, fetchCourseExams, fetchCourseRanking, fetchDailyQuiz, ExamSummary, CourseRanking, DailyQuizStatus, KIND_LABEL, fetchCourseLiveClasses, CourseLiveClass } from "../../lib/courseApi";
 import { fmtWhen } from "../../lib/examTime";
 import { CourseBundle } from "../../lib/studyCourseSync";
 import { importCourseBundle, daysUntil } from "../../lib/studyStore";
@@ -19,6 +19,7 @@ export default function CourseDetailScreen({ navigation, route }: any) {
   const [timed, setTimed] = useState<ExamSummary[]>([]);
   const [rank, setRank] = useState<CourseRanking | null>(null);
   const [daily, setDaily] = useState<DailyQuizStatus | null>(null);
+  const [liveClasses, setLiveClasses] = useState<CourseLiveClass[]>([]);
   const [thumb, setThumb] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -31,6 +32,7 @@ export default function CourseDetailScreen({ navigation, route }: any) {
     fetchCourseExams(courseId).then(setTimed).catch(() => setTimed([]));
     fetchCourseRanking(courseId).then(setRank).catch(() => setRank(null));
     fetchDailyQuiz(courseId).then(setDaily).catch(() => setDaily(null));
+    fetchCourseLiveClasses(courseId).then(setLiveClasses).catch(() => setLiveClasses([]));
     fetchCourseThumbnail(courseId).then(setThumb);
   }, [courseId]);
   useEffect(() => { load(); return navigation.addListener("focus", load); }, [load, navigation]);
@@ -83,6 +85,13 @@ export default function CourseDetailScreen({ navigation, route }: any) {
 
   const sideCol = (
     <View style={{ flex: 1 }}>
+      <Label>ONLINE CLASSES</Label>
+      {liveClasses.length === 0 ? <Muted>No online classes scheduled yet.</Muted> : liveClasses.map((item) => <Card key={item.id} style={{ marginBottom: spacing.sm }}>
+        <Text style={s.h3}>{item.title}</Text>
+        <Muted>{new Date(item.starts_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })} · {item.duration_minutes} min</Muted>
+        {!!item.description && <Text style={[type.body, { color: colors.text, marginTop: 4 }]}>{item.description}</Text>}
+        <Btn label="Join Google Meet" onPress={() => Linking.openURL(item.meet_url).catch(() => Alert.alert("Couldn't open Meet", "Try opening the link in your browser."))} />
+      </Card>)}
       <Label>DAILY QUIZ</Label>
       <Card onPress={() => navigation.navigate("CourseDaily", { courseId, code: c.code })}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
