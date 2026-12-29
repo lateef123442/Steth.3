@@ -11,10 +11,11 @@ import TeacherTopicsPanel from "./TeacherTopicsPanel";
 import TeacherInsightsPanel from "./TeacherInsightsPanel";
 import QuestionManager from "./QuestionManager";
 import CourseSharingPanel from "./CourseSharingPanel";
+import CourseLiveClassesPanel from "./CourseLiveClassesPanel";
 import CourseThumb from "../../components/CourseThumb";
 
-type Tab = "Topics" | "Daily quiz" | "Tests & exams" | "Sharing" | "Overview" | "Updates";
-const TABS: Tab[] = ["Topics", "Daily quiz", "Tests & exams", "Sharing", "Overview", "Updates"];
+type Tab = "Topics" | "Daily quiz" | "Tests & exams" | "Live classes" | "Sharing" | "Overview" | "Updates";
+const TABS: Tab[] = ["Topics", "Daily quiz", "Tests & exams", "Live classes", "Sharing", "Overview", "Updates"];
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v).getTime());
 
 /** Everything a teacher manages for ONE course (its department and year are fixed when it is created). */
@@ -148,6 +149,8 @@ export default function TeacherCourseScreen({ navigation, route }: any) {
             <QuestionManager courseId={courseId} bundle={bundle} purpose="assessment" topics={bundle.topics ?? []} onChanged={load} />
           </>
         )}
+
+        {tab === "Live classes" && <CourseLiveClassesPanel courseId={courseId} />}
 
         {tab === "Sharing" && <CourseSharingPanel courseId={courseId} courseCode={c.code} homeDepartment={c.department} homeYear={c.year} />}
 

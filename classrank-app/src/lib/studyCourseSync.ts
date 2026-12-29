@@ -6,6 +6,14 @@ import { StudyData, Subject, Topic, Note, Question, QuizAttempt, dateStr, uid } 
 export interface CourseTopic { id: string; title: string; summary: string; position: number }
 export interface CourseProgress { read_material_ids: string[]; completed_topic_ids: string[]; course_complete: boolean }
 export type QuestionPurpose = "practice" | "daily" | "assessment";
+
+/** True/False questions keep the existing four-slot database shape; only the first two slots are used. */
+export const questionIsTrueFalse = (options?: string[] | null): boolean =>
+  Array.isArray(options) && options.length >= 4 && !String(options[2] ?? "").trim() && !String(options[3] ?? "").trim();
+export const visibleQuestionOptions = (options?: string[] | null): string[] =>
+  questionIsTrueFalse(options) ? (options ?? []).slice(0, 2) : (options ?? []);
+export const questionOptionLabel = (options: string[] | null | undefined, index: number): string =>
+  questionIsTrueFalse(options) ? (index === 0 ? "True" : "False") : (["A", "B", "C", "D"][index] ?? String(index + 1));
 export interface CourseBundle {
   course: { id: string; code: string; title: string; year?: number; department?: string };
   topics?: CourseTopic[];

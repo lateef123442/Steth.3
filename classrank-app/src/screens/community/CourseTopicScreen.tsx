@@ -6,7 +6,7 @@ import { Back, Bar, Btn, Card, Empty, Label, Muted, Tag, s, ListSkeleton } from 
 import { Screen } from "../../components/responsive";
 import { fetchCourseContent, markMaterialRead, startTopicCompletionQuiz, submitTopicCompletionQuiz, materialFileUrl, TopicCompletionQuiz, TopicCompletionResult } from "../../lib/courseApi";
 import { fmtSize } from "../../lib/fileRules";
-import { CourseBundle } from "../../lib/studyCourseSync";
+import { CourseBundle, visibleQuestionOptions, questionOptionLabel } from "../../lib/studyCourseSync";
 import { importCourseBundle, useStudy } from "../../lib/studyStore";
 
 import EmojiIcon from "../../components/EmojiIcon";
@@ -190,7 +190,7 @@ export default function CourseTopicScreen({ navigation, route }: any) {
                   <Bar value={(quizIndex + 1) / 10} color={colors.teal} />
                 </View>
                 <Text style={[s.h3, { marginTop: spacing.md }]}>{question.question}</Text>
-                {question.options.map((option, optionIndex) => (
+                {visibleQuestionOptions(question.options).map((option, optionIndex) => (
                   <Card
                     key={question.id + "-" + optionIndex}
                     onPress={() => setQuizAnswers((current) => ({ ...current, [question.id]: optionIndex }))}
@@ -202,7 +202,7 @@ export default function CourseTopicScreen({ navigation, route }: any) {
                     }}
                   >
                     <View style={s.row}>
-                      <Text style={[s.h3, { color: selected === optionIndex ? colors.teal : colors.textMuted }]}>{String.fromCharCode(65 + optionIndex)}.</Text>
+                      <Text style={[s.h3, { color: selected === optionIndex ? colors.teal : colors.textMuted }]}>{questionOptionLabel(question.options, optionIndex)}.</Text>
                       <Text style={[type.body, { color: colors.text, flex: 1 }]}>{option}</Text>
                     </View>
                   </Card>

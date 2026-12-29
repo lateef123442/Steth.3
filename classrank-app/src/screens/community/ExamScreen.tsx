@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, ScrollView, Alert, BackHandler } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, spacing, type } from "../../theme/tokens";
+import { visibleQuestionOptions, questionOptionLabel } from "../../lib/studyCourseSync";
 import PressableScale from "../../components/animated/PressableScale";
 import { Back, Btn, Card, Label, ListSkeleton, Muted, Tag, s } from "../../components/study/ui";
 import { startExam, submitExam, reviewExam, examSecondsLeft, ExamSession, ExamReviewItem } from "../../lib/courseApi";
@@ -95,13 +96,13 @@ export default function ExamScreen({ navigation, route }: any) {
           {review.map((r, i) => (
             <Card key={i}>
               <Text style={s.h3}>{i + 1}. {r.q}</Text>
-              {r.options.map((o, k) => {
+              {visibleQuestionOptions(r.options).map((o, k) => {
                 const right = k === r.correct, mine = k === r.picked;
-                return <Text key={k} style={[type.body, { marginTop: 6, color: right ? colors.success : mine ? colors.danger : colors.text }]}>{LETTERS[k]}) {o}{right ? "  ✓" : mine ? "  (your answer)" : ""}</Text>;
+                return <Text key={k} style={[type.body, { marginTop: 6, color: right ? colors.success : mine ? colors.danger : colors.text }]}>{questionOptionLabel(r.options, k)}) {o}{right ? "  ✓" : mine ? "  (your answer)" : ""}</Text>;
               })}
               {r.picked == null && <Muted style={{ marginTop: 6 }}>You skipped this one.</Muted>}
               {!!r.explanation && <Muted style={{ marginTop: 6 }}>{r.explanation}</Muted>}
-              {r.picked !== r.correct && <Btn ghost label="Explain this to me" onPress={() => navigation.navigate("Companion", { prompt: `Explain this question to me step by step without just giving the answer first: "${r.q}" Options: ${r.options.map((o, k) => `${LETTERS[k]}) ${o}`).join("; ")}. ${r.picked != null ? `I chose ${LETTERS[r.picked]}.` : "I skipped it."}` })} />}
+              {r.picked !== r.correct && <Btn ghost label="Explain this to me" onPress={() => navigation.navigate("Companion", { prompt: `Explain this question to me step by step without just giving the answer first: "${r.q}" Options: ${visibleQuestionOptions(r.options).map((o, k) => `${questionOptionLabel(r.options, k)}) ${o}`).join("; ")}. ${r.picked != null ? `I chose ${questionOptionLabel(r.options, r.picked)}.` : "I skipped it."}` })} />}
             </Card>
           ))}
         </ScrollView>
@@ -155,12 +156,12 @@ export default function ExamScreen({ navigation, route }: any) {
 
         <Card style={{ marginTop: spacing.lg }}>
           <Text style={s.h3}>{q.q}</Text>
-          {q.options.map((o, k) => {
+          {visibleQuestionOptions(q.options).map((o, k) => {
             const on = answers[idx] === k;
             return (
               <PressableScale key={k} onPress={() => setAnswers(answers.map((a, i) => (i === idx ? (on ? null : k) : a)))}>
                 <View style={{ marginTop: spacing.sm, padding: spacing.md, borderRadius: 12, borderWidth: 1, borderColor: on ? colors.teal : colors.border, backgroundColor: on ? colors.tealTint : colors.card }}>
-                  <Text style={type.body}>{LETTERS[k]}) {o}</Text>
+                  <Text style={type.body}>{questionOptionLabel(q.options, k)}) {o}</Text>
                 </View>
               </PressableScale>
             );
